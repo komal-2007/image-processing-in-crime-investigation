@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CrimeLens | Image Processing in Crime Investigation</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header class="hero">
+        <div class="hero__content">
+            <p class="eyebrow">Image Processing in Crime Investigation</p>
+            <h1>CrimeLens Investigation Console</h1>
+            <p class="hero__text">
+                Upload forensic images, enhance difficult frames, detect faces, compare evidence, inspect metadata,
+                and export a case-ready PDF summary from a single web dashboard.
+            </p>
+            <div class="hero__badges">
+                <span>Flask Backend</span>
+                <span>OpenCV Processing</span>
+                <span>PDF Reporting</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-shell">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <section class="flash-stack">
+                    {% for message in messages %}
+                        <div class="flash-message">{{ message }}</div>
+                    {% endfor %}
+                </section>
+            {% endif %}
+        {% endwith %}
+
+        <section class="info-strip">
+            <div>
+                <h2>Investigator Workflow</h2>
+                <p>
+                    This app is built for image review support. It helps surface visual details quickly, but automated
+                    object boxes should always be reviewed by a trained investigator before conclusions are made.
+                </p>
+            </div>
+            <div class="info-strip__meta">
+                <span>Accepted files: JPG, PNG</span>
+                <span>Max upload size: 16 MB</span>
+            </div>
+        </section>
+
+        <section class="tool-layout">
+            <div class="tool-section">
+                <div class="section-heading">
+                    <h2>Single Image Analysis</h2>
+                    <p>Upload one image and run enhancement, face detection, object detection, or metadata extraction.</p>
+                </div>
+
+                <!-- One form powers multiple actions so the same uploaded image can be reused. -->
+                <form class="control-form" method="POST" enctype="multipart/form-data">
+                    <div class="upload-grid">
+                        <label class="upload-panel" for="single-image">
+                            <span class="upload-panel__title">Evidence Image</span>
+                            <input id="single-image" type="file" name="image" accept=".jpg,.jpeg,.png" required data-preview-target="single-preview">
+                            <span class="upload-panel__hint">Choose a JPG or PNG image from your computer.</span>
+                        </label>
+
+                        <div class="preview-panel">
+                            <span class="preview-panel__title">Live Preview</span>
+                            <div class="image-preview" id="single-preview">
+                                <p>Selected image preview will appear here.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="setting-band">
+                        <div class="section-heading section-heading--small">
+                            <h3>Enhancement Controls</h3>
+                            <p>These options are used when you click the Enhance Image button.</p>
+                        </div>
+
+                        <div class="settings-grid">
+                            <div class="range-group">
+                                <label for="brightness">Brightness</label>
+                                <input id="brightness" type="range" name="brightness" min="-100" max="100" value="0" data-range-output="brightness-output">
+                                <output id="brightness-output">0</output>
+                            </div>
+
+                            <div class="range-group">
+                                <label for="contrast">Contrast</label>
+                                <input id="contrast" type="range" name="contrast" min="0.5" max="2.5" value="1.0" step="0.1" data-range-output="contrast-output">
+                                <output id="contrast-output">1.0</output>
+                            </div>
+
+                            <label class="checkbox-row">
+                                <input type="checkbox" name="denoise">
+                                <span>Noise reduction</span>
+                            </label>
+
+                            <label class="checkbox-row">
+                                <input type="checkbox" name="sharpen" checked>
+                                <span>Sharpen edges</span>
+                            </label>
+
+                            <label class="checkbox-row">
+                                <input type="checkbox" name="low_light" checked>
+                                <span>Low-light enhancement</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="action-row">
+                        <button class="action-button action-button--primary" type="submit" formaction="{{ url_for('enhance_route') }}">
+                            Enhance Image
+                        </button>
+                        <button class="action-button" type="submit" formaction="{{ url_for('detect_faces_route') }}">
+                            Detect Faces
+                        </button>
+                        <button class="action-button" type="submit" formaction="{{ url_for('detect_objects_route') }}">
+                            Detect Objects
+                        </button>
+                        <button class="action-button" type="submit" formaction="{{ url_for('metadata_route') }}">
+                            Extract Metadata
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="tool-section">
+                <div class="section-heading">
+                    <h2>Image Comparison</h2>
+                    <p>Upload two images to measure similarity and highlight visible differences.</p>
+                </div>
+
+                <!-- This form is dedicated to side-by-side similarity checking. -->
+                <form class="control-form" method="POST" action="{{ url_for('compare_route') }}" enctype="multipart/form-data">
+                    <div class="compare-grid">
+                        <label class="upload-panel" for="compare-image-a">
+                            <span class="upload-panel__title">Image A</span>
+                            <input id="compare-image-a" type="file" name="image_a" accept=".jpg,.jpeg,.png" required data-preview-target="compare-preview-a">
+                            <span class="upload-panel__hint">The first image to compare.</span>
+                        </label>
+
+                        <label class="upload-panel" for="compare-image-b">
+                            <span class="upload-panel__title">Image B</span>
+                            <input id="compare-image-b" type="file" name="image_b" accept=".jpg,.jpeg,.png" required data-preview-target="compare-preview-b">
+                            <span class="upload-panel__hint">The second image to compare.</span>
+                        </label>
+                    </div>
+
+                    <div class="compare-preview-grid">
+                        <div class="preview-panel">
+                            <span class="preview-panel__title">Preview A</span>
+                            <div class="image-preview" id="compare-preview-a">
+                                <p>First image preview.</p>
+                            </div>
+                        </div>
+
+                        <div class="preview-panel">
+                            <span class="preview-panel__title">Preview B</span>
+                            <div class="image-preview" id="compare-preview-b">
+                                <p>Second image preview.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="action-row">
+                        <button class="action-button action-button--primary" type="submit">Compare Images</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
